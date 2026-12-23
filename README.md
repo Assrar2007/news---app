@@ -287,13 +287,27 @@ Checked on the live and local builds while building this:
 - Contrast audited programmatically in both themes after a clean load — every
   sampled text style passes WCAG AA (lowest measured 5.4:1).
 - Mobile (375 × 812) and desktop layouts checked.
+- Deployed and re-checked on the live site: CI green, Pages rebuilt, 367
+  stories serving from all 10 sources.
 
 ### Known limitations
 
-- **Service workers could not be verified in the embedded preview browser**
-  used during development; registration is a no-op failure there. The code
-  registers correctly against a normal HTTPS origin, but offline mode is worth
-  confirming in a regular browser on the live site.
+- **Offline mode is unconfirmed in a normal browser.** The embedded preview
+  browser used during development refuses service worker registration, on
+  both `localhost` and the live HTTPS origin, with
+  `An unknown error occurred when fetching the script`.
+
+  This was isolated rather than assumed. GitHub Pages serves `sw.js` over
+  HTTPS with `Content-Type: application/javascript`, from the same origin and
+  within scope, so the real prerequisites are met. To rule out this project's
+  own Content Security Policy, a probe page carrying **no CSP at all**
+  registered the same worker and failed with a byte-identical error. That
+  excludes both the application code and the CSP, leaving the preview
+  browser's own sandbox as the cause.
+
+  What remains unverified is the positive case: that registration *succeeds*
+  elsewhere. Open the live site in a regular browser and check
+  DevTools → Application → Service Workers to close the gap.
 - The app depends on third-party CORS gateways, which are free and
   occasionally unavailable. The cache and failover limit the damage but cannot
   eliminate it. A self-hosted proxy would be the robust fix.
