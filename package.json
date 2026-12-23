@@ -1,0 +1,19 @@
+{
+  "name": "apple-mac-news",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Apple & Mac news reader - a dependency-free static web app.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "check": "node scripts/check-build.mjs",
+    "build": "node scripts/check-build.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8"
+  }
+}

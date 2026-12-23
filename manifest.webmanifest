@@ -1,0 +1,13 @@
+{
+  "name": "Apple & Mac News",
+  "short_name": "Apple News",
+  "description": "Timely Apple and Mac reporting, gathered from the publishers themselves.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f3",
+  "theme_color": "#f6f5f3",
+  "icons": [
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

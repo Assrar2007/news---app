@@ -1,276 +1,160 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="system" data-density="comfortable">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Apple News - Popular Articles</title>
-  <style>
-    :root { --brand:#007bff; --bg:#f9f9f9; --ink:#111; --muted:#555; --thin:#777; }
-    *{box-sizing:border-box}
-    body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);margin:0}
-    header{
-      background:var(--ink);color:#fff;padding:15px 20px;display:flex;
-      justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap
-    }
-    header h1{margin:0;font-size:20px;line-height:1.2}
-    .search-bar{display:flex;gap:8px;flex-wrap:wrap}
-    .search-bar input{
-      padding:10px 12px;border-radius:8px;border:none;min-width:220px;outline:none
-    }
-    .search-bar button{
-      background:var(--brand);color:#fff;border:none;padding:10px 14px;
-      border-radius:8px;cursor:pointer;transition:background .2s
-    }
-    .search-bar button:hover{background:#0056b3}
-    .meta{
-      width:100%;padding:8px 20px;color:#fff;opacity:.85;font-size:12px
-    }
-    #news-container{
-      display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
-      gap:20px;padding:20px
-    }
-    .news-card{
-      background:#fff;border-radius:12px;box-shadow:0 4px 8px rgba(0,0,0,.08);
-      overflow:hidden;display:flex;flex-direction:column;transition:transform .2s
-    }
-    .news-card:hover{transform:translateY(-5px)}
-    .news-card img{width:100%;height:180px;object-fit:cover;background:#e9e9e9}
-    .news-content{padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
-    .news-content h3{font-size:18px;margin:0}
-    .news-content p{font-size:14px;color:var(--muted);margin:0;flex:1}
-    .news-footer{font-size:12px;color:var(--thin);display:flex;gap:8px;flex-wrap:wrap}
-    .read-more{
-      text-decoration:none;background:var(--brand);color:#fff;padding:8px 12px;
-      border-radius:6px;font-size:14px;align-self:flex-start;transition:background .2s
-    }
-    .read-more:hover{background:#0056b3}
-    .empty{padding:40px;text-align:center;color:#444}
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Apple &amp; Mac News</title>
+
+<meta name="description" content="A fast, readable feed of Apple and Mac reporting from Apple Newsroom, MacRumors, 9to5Mac, AppleInsider, Macworld and more. Every story links to the original publisher." />
+<meta name="theme-color" content="#f6f5f3" />
+<meta name="color-scheme" content="light dark" />
+
+<!--
+  Content Security Policy.
+
+  'unsafe-inline' is present for style-src only because a handful of layout
+  styles are set inline from JS. Script is restricted to our own origin, so
+  feed content can never execute: combined with the no-innerHTML rendering in
+  src/util/dom.js, there is no path from a hostile feed to script execution.
+  There is no 'unsafe-inline' for scripts, which is why the bootstrap lives in
+  src/main.js rather than in a <script> block here.
+  frame-ancestors is omitted because it is ignored when a policy is delivered
+  in a <meta> element, and GitHub Pages cannot set response headers.
+  img-src is open because article thumbnails come from arbitrary publisher
+  CDNs, but connect-src is limited to the two feed gateways we actually use.
+-->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self';
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' https: data:;
+  connect-src 'self' https://api.rss2json.com https://api.allorigins.win;
+  font-src 'self';
+  base-uri 'self';
+  form-action 'none'
+" />
+<meta name="referrer" content="no-referrer" />
+
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
+<link rel="manifest" href="manifest.webmanifest" />
+
+<!-- Warm up the feed gateway's connection while the CSS parses. -->
+<link rel="preconnect" href="https://api.rss2json.com" crossorigin />
+<link rel="dns-prefetch" href="https://api.rss2json.com" />
+
+<link rel="stylesheet" href="assets/css/base.css" />
+<link rel="stylesheet" href="assets/css/components.css" />
+
+<meta property="og:title" content="Apple &amp; Mac News" />
+<meta property="og:description" content="Timely Apple and Mac reporting, gathered from the publishers themselves." />
+<meta property="og:type" content="website" />
 </head>
+
 <body>
-  <header>
-    <h1>🍎 Apple News — Popular Articles</h1>
-    <div class="search-bar">
-      <input id="searchInput" type="text" placeholder="Search news (e.g., iphone, vision pro, m4)…" />
-      <button id="searchBtn">Search</button>
+<a class="skip-link" href="#main">Skip to the news</a>
+
+<div id="offline-banner" class="offline-banner" role="status" hidden>
+  You are offline — showing stories saved on this device.
+</div>
+
+<header class="masthead">
+  <div class="shell masthead__bar">
+    <a class="brand" href="#/top">
+      <span class="brand__mark" aria-hidden="true">&#63743;</span>
+      <span>Apple &amp; Mac News</span>
+    </a>
+
+    <div class="search" role="search">
+      <label class="visually-hidden" for="search-input">Search stories</label>
+      <span class="search__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" focusable="false">
+          <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.35-4.35" />
+        </svg>
+      </span>
+      <input id="search-input" class="search__input" type="search" autocomplete="off"
+             placeholder="Search headlines — try “Vision Pro”, “M5”, “iOS 27”"
+             aria-describedby="search-help" />
+      <p id="search-help" class="visually-hidden">
+        Searches the headlines and excerpts already loaded. Press slash to focus this field.
+      </p>
+      <button id="search-clear" class="search__clear" type="button" aria-label="Clear search" hidden>&times;</button>
     </div>
-    <div class="meta" id="metaLine">Loading…</div>
-  </header>
 
-  <main id="news-container"></main>
+    <div class="masthead__actions">
+      <a id="saved-btn" class="icon-btn" href="#/saved" aria-label="Saved articles">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+        </svg>
+        <span id="saved-count" class="icon-btn__badge" hidden>0</span>
+      </a>
+      <a class="icon-btn" href="#/history" aria-label="Reading history">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2" />
+        </svg>
+      </a>
+      <button id="refresh-btn" class="icon-btn" type="button" aria-label="Refresh feeds">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
+        </svg>
+      </button>
+      <button id="theme-btn" class="icon-btn" type="button" aria-label="Switch theme"></button>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="3.2" />
+          <path d="M19.4 13a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.87 1.2V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-2.93-1.16l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.16-2.93l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.93 1.16l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 20.9 10H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+        </svg>
+      </button>
+    </div>
+  </div>
 
-  <script>
-    // ---------- CONFIG ----------
-    // Curated, high-quality feeds (no keys needed).
-    // Sources: Apple Newsroom, MacRumors, 9to5Mac, The Verge, TechCrunch (Apple tag)
-    const FEEDS = [
-      { name: "Apple Newsroom", url: "https://www.apple.com/newsroom/rss-feed.rss" },
-      { name: "MacRumors", url: "https://feeds.macrumors.com/MacRumors-All" },
-      { name: "9to5Mac", url: "https://9to5mac.com/feed/" },
-      { name: "The Verge", url: "https://www.theverge.com/rss/index.xml" },
-      { name: "TechCrunch", url: "https://techcrunch.com/tag/apple/feed/" }
-    ];
+  <nav class="topics" aria-label="Sections">
+    <ul id="topic-list" class="shell topics__list"></ul>
+  </nav>
+</header>
 
-    // "Popular publishers first" — tweak order here (lower index = higher priority)
-    const POPULARITY_ORDER = [
-      "Apple Newsroom",
-      "The Verge",
-      "TechCrunch",
-      "CNBC",            // (kept for future additions)
-      "MacRumors",
-      "9to5Mac"
-    ];
+<div class="shell">
+  <div id="statusbar" class="statusbar" aria-live="polite"></div>
+</div>
 
-    const newsContainer = document.getElementById("news-container");
-    const metaLine = document.getElementById("metaLine");
-    const searchInput = document.getElementById("searchInput");
-    const searchBtn = document.getElementById("searchBtn");
+<main id="main" tabindex="-1"></main>
 
-    // ---------- HELPERS ----------
-    const byPopularityThenDate = (a, b) => {
-      const aw = POPULARITY_ORDER.indexOf(a.source);
-      const bw = POPULARITY_ORDER.indexOf(b.source);
-      const aW = aw === -1 ? 999 : aw;
-      const bW = bw === -1 ? 999 : bw;
-      if (aW !== bW) return aW - bW;
-      return (b.publishedAt || 0) - (a.publishedAt || 0);
-    };
+<p id="live-region" class="visually-hidden" role="status" aria-live="polite"></p>
 
-    const sanitize = (str) => (str || "").replace(/<[^>]+>/g, "").trim();
+<footer class="site-foot shell">
+  <p>
+    Headlines, excerpts and images are supplied by the publishers below through their
+    own public RSS feeds and remain their copyright. Every story links to the original
+    reporting. This app writes no summaries of its own.
+  </p>
+  <ul id="source-credits" class="source-list"></ul>
+  <p>
+    Feeds are retrieved through the public
+    <a href="https://rss2json.com/" target="_blank" rel="noopener noreferrer">rss2json</a>
+    gateway, with
+    <a href="https://allorigins.win/" target="_blank" rel="noopener noreferrer">AllOrigins</a>
+    as a fallback. No account, key or personal data is involved, and your saved
+    stories, history and settings never leave this browser.
+  </p>
+</footer>
 
-    const pickImage = (item) => {
-      // rss2json fields
-      if (item.enclosure && item.enclosure.link) return item.enclosure.link;
-      if (item.thumbnail) return item.thumbnail;
+<noscript>
+  <div class="shell" style="padding:3rem 0">
+    <h2>JavaScript is required</h2>
+    <p>
+      This reader fetches publishers' RSS feeds in your browser, so it needs JavaScript.
+      You can read the sources directly at
+      <a href="https://www.apple.com/newsroom/">Apple Newsroom</a>,
+      <a href="https://www.macrumors.com/">MacRumors</a> and
+      <a href="https://9to5mac.com/">9to5Mac</a>.
+    </p>
+  </div>
+</noscript>
 
-      // XML parsed fields
-      if (item.enclosureUrl) return item.enclosureUrl;
-      if (item.mediaContentUrl) return item.mediaContentUrl;
-      if (item.mediaThumbnailUrl) return item.mediaThumbnailUrl;
-
-      // Try first <img> from description/content
-      const html = item.content || item.description || "";
-      const m = html.match(/<img[^>]+src="([^"]+)"/i);
-      if (m) return m[1];
-
-      return "https://via.placeholder.com/800x450?text=No+Image";
-    };
-
-    // ---------- FETCHERS ----------
-    // 1) Try rss2json (simple JSON, CORS ok)
-    async function fetchViaRss2Json(feedUrl) {
-      const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("rss2json failed");
-      const data = await res.json();
-      if (!data || !data.items) throw new Error("rss2json bad shape");
-      const sourceName = data.feed && data.feed.title ? data.feed.title : "";
-      return data.items.map(it => ({
-        title: sanitize(it.title),
-        url: it.link,
-        description: sanitize(it.description || it.content),
-        publishedAt: it.pubDate ? new Date(it.pubDate).getTime() : null,
-        source: sourceName || guessSourceFromUrl(feedUrl),
-        image: pickImage(it)
-      }));
-    }
-
-    // 2) Fallback: fetch raw XML via AllOrigins and parse in-browser
-    async function fetchViaAllOrigins(feedUrl) {
-      const url = `https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("allorigins failed");
-      const xmlText = await res.text();
-      const parser = new DOMParser();
-      const xml = parser.parseFromString(xmlText, "application/xml");
-
-      // RSS 2.0 items
-      let items = Array.from(xml.querySelectorAll("item")).map(n => {
-        const get = (sel) => n.querySelector(sel)?.textContent || "";
-        return {
-          title: sanitize(get("title")),
-          url: get("link"),
-          description: get("description") || get("content\\:encoded"),
-          publishedAt: get("pubDate") ? new Date(get("pubDate")).getTime() : null,
-          source: sanitize(xml.querySelector("channel > title")?.textContent) || guessSourceFromUrl(feedUrl),
-          enclosureUrl: n.querySelector("enclosure")?.getAttribute("url") || "",
-          mediaContentUrl: n.querySelector("media\\:content")?.getAttribute("url") || "",
-          mediaThumbnailUrl: n.querySelector("media\\:thumbnail")?.getAttribute("url") || ""
-        };
-      });
-
-      // Atom entries (if any)
-      if (items.length === 0) {
-        items = Array.from(xml.querySelectorAll("entry")).map(n => {
-          const get = (sel) => n.querySelector(sel)?.textContent || "";
-          const linkEl = n.querySelector("link[rel='alternate']") || n.querySelector("link");
-          return {
-            title: sanitize(get("title")),
-            url: linkEl?.getAttribute("href") || "",
-            description: get("summary") || get("content"),
-            publishedAt: get("updated") ? new Date(get("updated")).getTime() :
-                         get("published") ? new Date(get("published")).getTime() : null,
-            source: sanitize(xml.querySelector("feed > title")?.textContent) || guessSourceFromUrl(feedUrl),
-          };
-        });
-      }
-
-      // Normalize and add image
-      return items.map(it => ({
-        title: sanitize(it.title),
-        url: it.url,
-        description: sanitize(it.description),
-        publishedAt: it.publishedAt || null,
-        source: it.source,
-        image: pickImage(it)
-      }));
-    }
-
-    function guessSourceFromUrl(u) {
-      try { return new URL(u).hostname.replace("www.",""); } catch { return "Source"; }
-    }
-
-    async function fetchFeed(feed) {
-      try {
-        return await fetchViaRss2Json(feed.url);
-      } catch {
-        // fallback to XML parsing
-        try {
-          return await fetchViaAllOrigins(feed.url);
-        } catch {
-          console.warn(`Failed to fetch ${feed.name}`);
-          return [];
-        }
-      }
-    }
-
-    // ---------- RENDER ----------
-    function renderArticles(list, query) {
-      newsContainer.innerHTML = "";
-      if (!list.length) {
-        newsContainer.innerHTML = `<div class="empty">No articles found${query ? ` for “${query}”` : ""}.</div>`;
-        return;
-      }
-      for (const a of list) {
-        const card = document.createElement("div");
-        card.className = "news-card";
-        card.innerHTML = `
-          <img src="${a.image}" alt="News Image" loading="lazy" />
-          <div class="news-content">
-            <h3>${a.title}</h3>
-            <p>${a.description || "No description available."}</p>
-            <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="read-more">Read More</a>
-            <div class="news-footer">
-              <span>Source: ${a.source}</span>
-              <span>•</span>
-              <span>${a.publishedAt ? new Date(a.publishedAt).toLocaleString() : ""}</span>
-            </div>
-          </div>
-        `;
-        newsContainer.appendChild(card);
-      }
-    }
-
-    // ---------- CONTROLLER ----------
-    async function loadNews(query = "apple") {
-      metaLine.textContent = "Loading…";
-      newsContainer.innerHTML = `<div class="empty">Loading news…</div>`;
-
-      // Pull all feeds in parallel
-      const results = await Promise.all(FEEDS.map(fetchFeed));
-      let articles = results.flat();
-
-      // Filter by query (title + description)
-      const q = (query || "").trim().toLowerCase();
-      if (q) {
-        articles = articles.filter(a =>
-          (a.title || "").toLowerCase().includes(q) ||
-          (a.description || "").toLowerCase().includes(q)
-        );
-      }
-
-      // Dedupe by URL
-      const seen = new Set();
-      articles = articles.filter(a => {
-        if (!a.url || seen.has(a.url)) return false;
-        seen.add(a.url); return true;
-      });
-
-      // Sort: popular publishers first, then newest
-      articles.sort(byPopularityThenDate);
-
-      metaLine.textContent = `Showing ${articles.length} articles • Query: “${q || "apple"}” • Sources: ${FEEDS.length}`;
-      renderArticles(articles, q);
-    }
-
-    // Search handlers
-    searchBtn.addEventListener("click", () => loadNews(searchInput.value));
-    searchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") loadNews(searchInput.value);
-    });
-
-    // Initial load
-    loadNews();
-  </script>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>
